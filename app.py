@@ -5,7 +5,10 @@ st.set_page_config(page_title="مجلس الشورى السحابي", layout="wi
 st.title("🛡️ غرفة عمليات مجلس الشورى (المدير الأعلى والوكلاء)")
 
 # ضع مفتاح Groq الخاص بك هنا (يبدأ بـ gsk_)
-API_KEY = "ضع_مفتاح_GROQ_الخاص_بك_هنا"
+API_KEY = API_KEY = st.secrets["GROQ_API_KEY"]
+
+
+
 
 with st.sidebar:
     st.header("⚙️ إعدادات المجلس")
