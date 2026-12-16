@@ -29,7 +29,7 @@ if user_prompt:
     with st.chat_message("assistant"):
         with st.spinner("🧠 المدير الأعلى يدير النقاش بين الوكلاء بسرعة البرق..."):
             try:
-                llm = LLM(model="groq/llama-3.1-8b-instant")
+                llm = LLM(model="groq/openai/gpt-oss-20b")
                 manager = Agent(
                     role="المدير الأعلى للمجلس",
                     goal="فهم أمر المستخدم وتنسيق العمل بين المطور والمدقق لإخراج أفضل نتيجة.",
