@@ -1,14 +1,11 @@
+import os
 import streamlit as st
 from crewai import Agent, Task, Crew, Process, LLM
 
+os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
+
 st.set_page_config(page_title="مجلس الشورى السحابي", layout="wide")
 st.title("🛡️ غرفة عمليات مجلس الشورى (المدير الأعلى والوكلاء)")
-
-# ضع مفتاح Groq الخاص بك هنا (يبدأ بـ gsk_)
-API_KEY = API_KEY = st.secrets["GROQ_API_KEY"]
-
-
-
 
 with st.sidebar:
     st.header("⚙️ إعدادات المجلس")
@@ -32,7 +29,7 @@ if user_prompt:
     with st.chat_message("assistant"):
         with st.spinner("🧠 المدير الأعلى يدير النقاش بين الوكلاء بسرعة البرق..."):
             try:
-                llm = LLM(model="groq/llama-3.3-70b-versatile", api_key=API_KEY)
+                llm = LLM(model="groq/llama-3.3-70b-versatile")
                 
                 manager = Agent(
                     role="المدير الأعلى للمجلس",
