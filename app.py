@@ -107,7 +107,7 @@ if user_prompt:
     with st.chat_message("assistant"):
         with st.spinner("🧠 المدير الأعلى يدير النقاش ويدقق مخرجات الفريق..."):
             try:
-                llm = LLM(model="groq/llama-3.3-70b-versatile")
+                llm = LLM(model="groq/openai/gpt-oss-120b")
                 
                 manager = Agent(
                     role="المدير الأعلى للمجلس والمستشار الشخصي",
