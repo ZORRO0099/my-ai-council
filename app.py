@@ -13,7 +13,6 @@ os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
 st.set_page_config(page_title="مجلس الشورى السحابي", layout="wide")
 st.title("🛡️ غرفة عمليات مجلس الشورى (المجهز بجميع الأدوات)")
 
-# --- 1. أدوات المجلس المفتوحة المصدر ---
 @tool("WebSearchTool")
 def web_search(query: str) -> str:
     """يبحث في الإنترنت عن أحدث المعلومات والأخبار والمصادر التقنية."""
@@ -48,7 +47,6 @@ def calculator(expression: str) -> str:
 
 all_tools = [web_search, read_webpage, calculator]
 
-# --- 2. الاتصال بقاعدة البيانات السحابية (Supabase) ---
 @st.cache_resource
 def get_db():
     return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
@@ -81,7 +79,6 @@ if "current_session_id" not in st.session_state:
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# --- 3. القائمة الجانبية ---
 with st.sidebar:
     st.header("⚙️ لوحة التحكم")
     mode = st.selectbox("وضع التعامل:", ["دردشة ونقاش استراتيجي", "تنفيذ مهمة احترافية للتسليم", "بحث وتحليل معمق"])
@@ -102,7 +99,6 @@ with st.sidebar:
             st.session_state.messages = data["messages"]
             st.rerun()
 
-# --- 4. عرض المحادثة ---
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
@@ -149,3 +145,30 @@ if user_prompt:
                 full_history = "\n".join([f"{m['role']}: {m['content']}" for m in st.session_state.messages])
                 
                 t1 = Task(
+                    description=f"سجل المحادثة الكامل من السحابة:\n{full_history}\n\nالوضع الحالي: {mode}\nطلب المستخدم: {user_prompt}\nاستخدم أدوات البحث أو قراءة الروابط أو الحساب إذا تطلب الأمر.",
+                    expected_output="المسودة الكاملة والمدعومة بالأدوات.",
+                    agent=worker
+                )
+                t2 = Task(
+                    description="راجع المسودة ودققها تقنياً ولغوياً وتأكد من مطابقتها لكل تفاصيل سجل المحادثة.",
+                    expected_output="التقرير المدقق.",
+                    agent=auditor
+                )
+                t3 = Task(
+                    description=f"بصفتك المدير الأعلى: افرز ودقق كل ما أنجزه الفريق، وتأكد أنه يجيب على المستخدم ('{user_prompt}') بأسلوب تفاعلي طبيعي ودقيق مع ذكر الخطوة التالية المقترحة.",
+                    expected_output="الرد النهائي المعتمد والمدقق للمستخدم.",
+                    agent=manager
+                )
+                
+                crew = Crew(agents=[worker, auditor], tasks=[t1, t2, t3], manager_agent=manager, process=Process.hierarchical)
+                result = str(crew.kickoff())
+                
+                st.markdown(result)
+                st.session_state.messages.append({"role": "assistant", "content": result})
+                
+                if db_connected:
+                    supabase.table("chats").insert({"session_id": st.session_state.current_session_id, "title": chat_title, "role": "assistant", "content": result}).execute()
+                    
+                st.download_button(label="📥 تحميل الملف الجاهز للتسليم", data=result, file_name="FINAL_SUBMISSION.md")
+            except Exception as e:
+                st.error(f"تفاصيل الخطأ: {e}")
