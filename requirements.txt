@@ -1,5 +1,8 @@
 streamlit
 crewai
+crewai-tools
 litellm
 supabase
-
+duckduckgo-search
+beautifulsoup4
+requests
