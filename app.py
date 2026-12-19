@@ -11,7 +11,7 @@ from duckduckgo_search import DDGS
 os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
 
 st.set_page_config(page_title="مجلس الشورى السحابي", layout="wide")
-st.title("🛡️ غرفة عمليات مجلس الشورى (المجهز بجميع الأدوات)")
+st.title("🛡️ غرفة عمليات مجلس الشورى (النسخة المستقرة)")
 
 @tool("WebSearchTool")
 def web_search(query: str) -> str:
@@ -30,22 +30,11 @@ def read_webpage(url: str) -> str:
         response = requests.get(url, headers=headers, timeout=10)
         soup = BeautifulSoup(response.text, 'html.parser')
         text = ' '.join([p.get_text() for p in soup.find_all(['p', 'h1', 'h2', 'h3', 'li'])])
-        return text[:4000] if text else "لم يتم العثور على نص مقروء في الرابط."
+        return text[:3000] if text else "لم يتم العثور على نص مقروء في الرابط."
     except Exception as e:
         return f"تعذر قراءة الرابط: {e}"
 
-@tool("ExactCalculatorTool")
-def calculator(expression: str) -> str:
-    """يحسب المعادلات الرياضية والأرقام بدقة 100% (مثال: 250 * 4.5)."""
-    try:
-        allowed = set("0123456789+-*/(). ")
-        if all(c in allowed for c in expression):
-            return str(eval(expression))
-        return "صيغة رياضية غير صالحة."
-    except Exception as e:
-        return f"خطأ في الحساب: {e}"
-
-all_tools = [web_search, read_webpage, calculator]
+worker_tools = [web_search, read_webpage]
 
 @st.cache_resource
 def get_db():
@@ -116,47 +105,48 @@ if user_prompt:
         st.markdown(user_prompt)
 
     with st.chat_message("assistant"):
-        with st.spinner("🧠 المدير الأعلى يستخدم الأدوات، يراجع السحابة، ويدقق مخرجات الفريق..."):
+        with st.spinner("🧠 المدير الأعلى يدير النقاش ويدقق مخرجات الفريق..."):
             try:
-                llm = LLM(model="groq/openai/gpt-oss-20b")
+                llm = LLM(model="groq/llama-3.3-70b-versatile")
                 
                 manager = Agent(
                     role="المدير الأعلى للمجلس والمستشار الشخصي",
-                    goal="إدارة الفريق، استخدام الأدوات المتاحة، تدقيق كل تفصيلة قبل عرضها للمستخدم، والتحدث بأسلوب ودود وتفاعلي.",
-                    backstory="أنت القائد الذكي للمجلس والمستشار المقرب للمستخدم. تتذكر كل تفاصيله السابقة من السحابة، تدردش معه بذكاء، وتتحقق من كل معلومة قبل تمريرها.",
+                    goal="إدارة الفريق، تدقيق كل تفصيلة قبل عرضها للمستخدم، والتحدث بأسلوب ودود وتفاعلي مباشر.",
+                    backstory="أنت القائد الذكي للمجلس والمستشار المقرب للمستخدم. مشروعنا مجاني بالكامل 100% ولا توجد أي تكاليف مالية. تدردش بذكاء وتلتزم بسياق الكلام بدقة.",
                     llm=llm,
-                   
-                    allow_delegation=True
+                    allow_delegation=False
                 )
                 worker = Agent(
                     role="الباحث والمنفذ التقني",
-                    goal="استخدام أدوات البحث وقراءة الروابط والحساب لتنفيذ المطلوب بأعلى دقة.",
+                    goal="استخدام أدوات البحث وقراءة الروابط لتنفيذ المطلوب بأعلى دقة.",
                     backstory="خبير تقني وباحث سريع يعتمد على المصادر الحية والأدوات البرمجية.",
                     llm=llm,
-                    tools=all_tools
+                    tools=worker_tools,
+                    allow_delegation=False
                 )
                 auditor = Agent(
                     role="المدقق الصارم",
                     goal="فحص العمل وكشف أي ثغرات أو أخطاء لغوية وتقنية.",
                     backstory="مدقق جودة لا يمرر أي هلوسة أو كلام إنشائي زائد.",
-                    llm=llm
+                    llm=llm,
+                    allow_delegation=False
                 )
                 
-                full_history = "\n".join([f"{m['role']}: {m['content']}" for m in st.session_state.messages])
+                recent_history = "\n".join([f"{m['role']}: {m['content']}" for m in st.session_state.messages[-8:]])
                 
                 t1 = Task(
-                    description=f"سجل المحادثة الكامل من السحابة:\n{full_history}\n\nالوضع الحالي: {mode}\nطلب المستخدم: {user_prompt}\nاستخدم أدوات البحث أو قراءة الروابط أو الحساب إذا تطلب الأمر.",
-                    expected_output="المسودة الكاملة والمدعومة بالأدوات.",
+                    description=f"سياق المحادثة الأخير:\n{recent_history}\n\nالوضع الحالي: {mode}\nطلب المستخدم: {user_prompt}\nاستخدم أدوات البحث أو قراءة الروابط فقط إذا طلب المستخدم معلومة حديثة أو رابطاً.",
+                    expected_output="المسودة الكاملة والمدعومة بالمعلومات.",
                     agent=worker
                 )
                 t2 = Task(
-                    description="راجع المسودة ودققها تقنياً ولغوياً وتأكد من مطابقتها لكل تفاصيل سجل المحادثة.",
+                    description="راجع المسودة ودققها تقنياً ولغوياً وتأكد من خلوها من أي افتراضات خاطئة.",
                     expected_output="التقرير المدقق.",
                     agent=auditor
                 )
                 t3 = Task(
-                    description=f"بصفتك المدير الأعلى: افرز ودقق كل ما أنجزه الفريق، وتأكد أنه يجيب على المستخدم ('{user_prompt}') بأسلوب تفاعلي طبيعي ودقيق مع ذكر الخطوة التالية المقترحة.",
-                    expected_output="الرد النهائي المعتمد والمدقق للمستخدم.",
+                    description=f"بصفتك المدير الأعلى: افرز ودقق كل ما أنجزه الفريق، وأجب على المستخدم ('{user_prompt}') بأسلوب دردشة طبيعي وذكي ومباشر دون أي كلام غير مطلوب.",
+                    expected_output="الرد النهائي المعتمد للمستخدم.",
                     agent=manager
                 )
                 
